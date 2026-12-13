@@ -1,5 +1,5 @@
 from django import template
-from jalali_date import datetime2jalali
+from jalali_date import date2jalali, datetime2jalali
 from datetime import date, datetime
 
 
@@ -8,7 +8,7 @@ register = template.Library()
 
 @register.filter
 def get_item(dictionary, key):
-    return dictionary.get(key)
+    return dictionary.get(key) if hasattr(dictionary, 'get') else None
 
 
 
@@ -30,8 +30,10 @@ def to_jalali(value):
         except ValueError:
             return ''  # اگر فرمت اشتباه بود، برگرد رشته خالی
 
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, datetime):
         return datetime2jalali(value).strftime('%Y/%m/%d')
+    if isinstance(value, date):
+        return date2jalali(value).strftime('%Y/%m/%d')
     
     return ''
 

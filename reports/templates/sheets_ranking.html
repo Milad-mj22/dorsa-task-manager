@@ -1,0 +1,22 @@
+<article class="sheets-panel">
+    <div class="sheets-panel__heading"><h2>{{ title }}</h2></div>
+    {% if rows %}
+        <ol class="sheets-ranking">
+            {% for row in rows %}
+                <li>
+                    <span class="sheets-ranking__place" aria-hidden="true">{{ forloop.counter }}</span>
+                    {% if projects %}
+                        <button class="sheets-text-button" type="button" data-sheet-project="{{ row.name }}">{{ row.name }} <span aria-hidden="true">←</span></button>
+                    {% else %}
+                        <strong>{{ row.name }}</strong>
+                    {% endif %}
+                    <span class="sheets-ranking__value"><bdi>{{ row.hours|floatformat:'-2g' }}</bdi> ساعت</span>
+                    <div class="sheets-ranking__track" aria-hidden="true"><span style="width: {% widthratio row.hours rows.0.hours 100 %}%"></span></div>
+                    <span class="sheets-ranking__share" title="سهم از کل ساعات"><bdi>{{ row.percentage|floatformat:'-1' }}٪</bdi></span>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="sheets-empty">داده‌ای برای نمایش وجود ندارد.</p>
+    {% endif %}
+</article>

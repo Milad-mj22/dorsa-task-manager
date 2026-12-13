@@ -3,15 +3,14 @@ from django.shortcuts import render
 from Projects.models import Project
 from otp_manager.models import OTPVar_Enum, SMS_Recievers, SMS_Template, SMSServiceTemplate_Enum
 from otp_manager.service import send_sms
-from users.views import convert_georgian2jalali, convert_to_jalali
+from users.views import convert_georgian2jalali, convert_to_jalali, home
 
 # Create your views here.
 def is_any_team_admin(user):
     return hasattr(user, 'profile') and user.profile.admin_teams.exists()
 
 def dashboard(request):
-    return render(request, 'dashboard.html', {
-        'user_data': request.user})
+    return home(request)
 
 
 

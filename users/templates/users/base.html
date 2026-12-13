@@ -1,712 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 {% load static %}
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ SITE_NAME }}</title>
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
   <link rel="manifest" href="{% url 'manifest' %}">
-  <meta name="theme-color" content="#0d6efd">
+  <meta name="theme-color" content="#241e3e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-
   <link rel="icon" sizes="192x192" href="{% static SITE_LOGO %}">
-  
-  <!-- CSS -->
   <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/all.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
-  <link rel="icon" href="{% static SITE_LOGO %}" type="image/x-icon" />
-
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      direction: rtl;
-      margin: 0;
-      background: #0a0e1a;
-      font-family: 'Inter', "Vazirmatn", "IRANSans", system-ui, sans-serif;
-      color: #e8edf5;
-      min-height: 100vh;
-    }
-
-    /* ===== TOPBAR ===== */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      padding: 12px 24px;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #f9fafb;
-      gap: 16px;
-      overflow: visible;
-      box-shadow: 0 4px 30px rgba(0,0,0,0.3);
-    }
-
-    .topbar::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(135deg, rgba(88, 80, 236, 0.05), rgba(192, 80, 192, 0.05));
-      pointer-events: none;
-    }
-
-    .topbar-left,
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* ===== LOGO ===== */
-    .logo-link {
-      display: flex;
-      align-items: center;
-      height: 44px;
-      transition: transform 0.3s ease;
-    }
-
-    .logo-link:hover {
-      transform: scale(1.05);
-    }
-
-    .logo-link img {
-      height: 100%;
-      width: auto;
-      object-fit: contain;
-      display: block;
-      filter: drop-shadow(0 4px 12px rgba(88, 80, 236, 0.2));
-      border-radius: 10px;
-    }
-
-    /* ===== HAMBURGER ===== */
-    .menu-toggle {
-      display: none;
-      cursor: pointer;
-      font-size: 20px;
-      color: #e8edf5;
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(255,255,255,0.04);
-      backdrop-filter: blur(10px);
-      transition: all 0.3s ease;
-    }
-
-    .menu-toggle:hover {
-      background: rgba(255,255,255,0.08);
-      border-color: rgba(255,255,255,0.12);
-      transform: translateY(-1px);
-    }
-
-    /* ===== MENU ===== */
-    .menu {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      white-space: nowrap;
-      position: relative;
-      overflow: visible;
-    }
-
-    .menu-item {
-      position: relative;
-      flex-shrink: 0;
-    }
-
-    .menu-item > a {
-      color: rgba(255,255,255,0.7);
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      border-radius: 12px;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      background: transparent;
-      position: relative;
-    }
-
-    .menu-item > a::before {
-      content: '';
-      position: absolute;
-      bottom: 4px;
-      left: 50%;
-      transform: translateX(-50%) scaleX(0);
-      width: 60%;
-      height: 2px;
-      background: linear-gradient(90deg, #5850ec, #c850c0);
-      border-radius: 2px;
-      transition: transform 0.3s ease;
-    }
-
-    .menu-item:hover > a::before {
-      transform: translateX(-50%) scaleX(1);
-    }
-
-    .menu-item > a i {
-      font-size: 1rem;
-      opacity: 0.7;
-      transition: opacity 0.3s ease;
-    }
-
-    .menu-item:hover > a {
-      color: #fff;
-      background: rgba(255,255,255,0.04);
-    }
-
-    .menu-item:hover > a i {
-      opacity: 1;
-    }
-
-    .has-submenu > a::after {
-      content: "▾";
-      font-size: 0.6rem;
-      margin-right: 4px;
-      opacity: 0.5;
-      transition: transform 0.3s ease;
-    }
-
-    .has-submenu:hover > a::after {
-      transform: rotate(180deg);
-    }
-
-    /* ===== SUBMENU ===== */
-    .submenu {
-      display: block;
-      visibility: hidden;
-      opacity: 0;
-      position: absolute;
-      right: 0;
-      top: calc(100% + 8px);
-      background: rgba(20, 25, 50, 0.98);
-      backdrop-filter: blur(20px);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 16px;
-      min-width: 240px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-      z-index: 9999;
-      padding: 8px 0;
-      transform: translateY(8px) scale(0.98);
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      pointer-events: none;
-      transform-origin: top right;
-    }
-
-    .menu-item:hover .submenu {
-      opacity: 1;
-      visibility: visible;
-      transform: translateY(0) scale(1);
-      pointer-events: auto;
-    }
-
-    .submenu a {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: rgba(255,255,255,0.7);
-      text-align: right;
-      padding: 10px 20px;
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-      border-radius: 8px;
-      margin: 2px 10px;
-    }
-
-    .submenu a::before {
-      content: '→';
-      opacity: 0;
-      transition: all 0.2s ease;
-    }
-
-    .submenu a:hover {
-      background: linear-gradient(135deg, rgba(88, 80, 236, 0.15), rgba(192, 80, 192, 0.15));
-      color: #fff;
-      transform: translateX(-4px);
-    }
-
-    .submenu a:hover::before {
-      opacity: 1;
-      margin-left: 4px;
-    }
-
-    /* ===== USER INFO ===== */
-    .user-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      white-space: nowrap;
-      padding: 4px 8px;
-      border-radius: 16px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.04);
-      transition: all 0.3s ease;
-    }
-
-    .user-info:hover {
-      background: rgba(255,255,255,0.05);
-      border-color: rgba(255,255,255,0.08);
-    }
-
-    .user-meta {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.3;
-      font-size: 0.8rem;
-    }
-
-    .user-meta strong {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #e8edf5;
-    }
-
-    .user-meta span {
-      color: #6b7a9f;
-      font-size: 0.75rem;
-    }
-
-    .avatar {
-      width: 38px;
-      height: 38px;
-      background: linear-gradient(135deg, #5850ec, #c850c0);
-      color: #fff;
-      border-radius: 50%;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.9rem;
-      box-shadow: 0 4px 16px rgba(88, 80, 236, 0.3);
-      text-transform: uppercase;
-      flex-shrink: 0;
-      transition: all 0.3s ease;
-    }
-
-    .user-info:hover .avatar {
-      transform: scale(1.05);
-      box-shadow: 0 6px 24px rgba(88, 80, 236, 0.4);
-    }
-
-    /* ===== AUTH LINKS ===== */
-    .auth-link {
-      color: #e8edf5;
-      font-size: 0.85rem;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-      padding: 8px 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(255,255,255,0.03);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .auth-link i {
-      font-size: 0.9rem;
-      opacity: 0.7;
-    }
-
-    .auth-link:hover {
-      background: rgba(255,255,255,0.06);
-      border-color: rgba(255,255,255,0.12);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-      color: #fff;
-    }
-
-    .auth-link.logout {
-      background: rgba(248, 113, 113, 0.08);
-      border-color: rgba(248, 113, 113, 0.15);
-      color: #f87171;
-    }
-
-    .auth-link.logout:hover {
-      background: rgba(248, 113, 113, 0.15);
-      border-color: rgba(248, 113, 113, 0.25);
-      color: #fca5a5;
-    }
-
-    /* ===== MAIN CONTENT ===== */
-    .main-content {
-      padding: 24px 24px 40px;
-      max-width: 1400px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 1;
-    }
-
-    /* ===== MOBILE STYLES ===== */
-    @media (max-width: 992px) {
-      .topbar {
-        padding: 10px 16px;
-        flex-wrap: nowrap;
-        gap: 10px;
-      }
-
-      .menu-toggle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .menu {
-        display: none;
-        flex-direction: column;
-        align-items: stretch;
-        background: rgba(10, 14, 26, 0.98);
-        backdrop-filter: blur(20px);
-        position: absolute;
-        top: calc(100% + 4px);
-        right: 0;
-        width: 100%;
-        padding: 8px 0 16px;
-        border-radius: 0 0 20px 20px;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-        max-height: calc(100vh - 70px);
-        overflow-y: auto;
-        z-index: 2000;
-        text-align: right;
-        gap: 2px;
-        border-bottom: 1px solid rgba(255,255,255,0.04);
-      }
-
-      .menu.active {
-        display: flex;
-      }
-
-      .menu-item {
-        width: 100%;
-      }
-
-      .menu-item > a {
-        border-radius: 0;
-        padding: 12px 20px;
-        justify-content: flex-start;
-        gap: 10px;
-        background: transparent;
-        color: rgba(255,255,255,0.7);
-      }
-
-      .menu-item > a::before {
-        display: none;
-      }
-
-      .menu-item:hover > a {
-        background: rgba(255,255,255,0.04);
-        color: #fff;
-        box-shadow: none;
-        transform: none;
-      }
-
-      .has-submenu > a::after {
-        margin-right: auto;
-        transition: transform 0.3s ease;
-      }
-
-      .has-submenu.open > a::after {
-        transform: rotate(180deg);
-      }
-
-      .submenu {
-        position: static;
-        background: rgba(0,0,0,0.2);
-        border-radius: 0;
-        box-shadow: none;
-        padding: 0;
-        min-width: auto;
-        opacity: 1 !important;
-        visibility: visible !important;
-        transform: none !important;
-        pointer-events: auto !important;
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        margin-top: 0;
-        text-align: right;
-        border: none;
-        backdrop-filter: none;
-      }
-
-      .submenu.open {
-        max-height: 500px;
-      }
-
-      .submenu a {
-        margin: 0;
-        padding: 10px 32px;
-        border-radius: 0;
-        color: rgba(255,255,255,0.6);
-      }
-
-      .submenu a::before {
-        display: none;
-      }
-
-      .submenu a:hover {
-        background: rgba(255,255,255,0.04);
-        transform: none;
-        color: #fff;
-      }
-
-      .user-meta span {
-        display: none;
-      }
-
-      .auth-link {
-        padding: 6px 12px;
-        font-size: 0.8rem;
-      }
-
-      .avatar {
-        width: 34px;
-        height: 34px;
-        font-size: 0.8rem;
-      }
-
-      .main-content {
-        padding: 16px 16px 32px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .topbar {
-        padding: 8px 12px;
-      }
-
-      .user-meta strong {
-        font-size: 0.75rem;
-      }
-
-      .auth-link span {
-        display: none;
-      }
-
-      .auth-link i {
-        font-size: 1rem;
-        margin: 0;
-      }
-
-      .logo-link {
-        height: 36px;
-      }
-    }
-
-    /* ===== SCROLLBAR ===== */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: rgba(255,255,255,0.02);
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.08);
-      border-radius: 10px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(255,255,255,0.15);
-    }
-  </style>
-
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
   {% block extra_css %}{% endblock extra_css %}
 </head>
-
-<body>
-
-<div class="topbar">
+<body class="workspace-body">
+<a href="#workspace-content" class="workspace-skip">رفتن به محتوای اصلی</a>
+<div class="workspace{% if user.is_authenticated %} workspace--authenticated{% endif %}">
   {% if user.is_authenticated %}
-    <div class="topbar-left">
-      <div class="menu-toggle" id="menu-toggle">
-        <i class="fas fa-bars"></i>
+    <aside class="workspace-sidebar" id="workspace-sidebar" aria-labelledby="workspace-brand-name">
+      <div class="workspace-sidebar__header">
+        <a href="/" class="workspace-brand">
+          <span class="workspace-brand__logo"><img src="{% static SITE_LOGO %}" alt=""></span>
+          <span id="workspace-brand-name">{{ SITE_NAME }}</span>
+        </a>
+        <button type="button" class="workspace-icon-button workspace-sidebar__close" aria-label="بستن منو" data-close-navigation>×</button>
       </div>
-
-      <div class="menu" id="main-menu">
-        {% for item in menu_items %}
-          <div class="menu-item{% if item.submenus.all|length > 0 %} has-submenu{% endif %}">
-            <a href="{{ item.url }}">
-              {% if item.icon %}
-                <i class="{{ item.icon }}"></i>
-              {% endif %}
-              <span>{{ item.title }}</span>
-            </a>
-            {% if item.submenus.all|length > 0 %}
-              <div class="submenu">
-                {% for sub in item.submenus.all %}
-                  <a href="{{ sub.url }}">{{ sub.title }}</a>
+      <nav class="workspace-nav" aria-label="منوی اصلی">
+        <a class="workspace-nav__link" href="/"{% if request.path == '/' %} aria-current="page"{% endif %}>
+          <span class="workspace-nav__home" aria-hidden="true"></span>خانه
+        </a>
+        {% for item in navigation_items %}
+          {% if item.navigation_children %}
+            <details class="workspace-nav__group"{% if item.navigation_open %} open{% endif %}>
+              <summary class="workspace-nav__link">
+                {% if item.icon %}<i class="{{ item.icon }}" aria-hidden="true"></i>{% endif %}
+                <span>{{ item.title }}</span>
+              </summary>
+              <div class="workspace-nav__children">
+                {% if item.url and item.url != '#' %}
+                  <a class="workspace-nav__link" href="{{ item.url }}"{% if item.navigation_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+                {% endif %}
+                {% for child in item.navigation_children %}
+                  <a class="workspace-nav__link" href="{{ child.url }}"{% if child.navigation_current %} aria-current="page"{% endif %}>{{ child.title }}</a>
                 {% endfor %}
               </div>
-            {% endif %}
-          </div>
+            </details>
+          {% elif item.url and item.url != '/' %}
+            <a class="workspace-nav__link" href="{{ item.url }}"{% if item.navigation_current %} aria-current="page"{% endif %}>
+              {% if item.icon %}<i class="{{ item.icon }}" aria-hidden="true"></i>{% endif %}
+              <span>{{ item.title }}</span>
+            </a>
+          {% endif %}
         {% endfor %}
-      </div>
-    </div>
+      </nav>
+    </aside>
+    <div class="workspace-backdrop" hidden data-close-navigation></div>
   {% endif %}
 
-  <div class="topbar-right">
-    <a href="/" class="logo-link">
-      <img src="{% static SITE_LOGO %}" alt="{{ ALT_LOGO }}">
-    </a>
-
-    <div class="user-info">
+  <div class="workspace-stage">
+    <header class="workspace-toolbar">
       {% if user.is_authenticated %}
-        <div class="avatar">{{ request.user.username|first|upper }}</div>
-        <div class="user-meta">
-          <strong>{{ user.get_full_name|default:user.username }}</strong>
-          {% if user.profile.job_position %}
-            <span>{{ user.profile.job_position.name }}</span>
-          {% endif %}
+        <button type="button" id="workspace-menu-toggle" class="workspace-icon-button workspace-menu-toggle" aria-label="باز کردن منو" aria-controls="workspace-sidebar" aria-expanded="false">
+          <span class="workspace-menu-icon" aria-hidden="true"></span>
+        </button>
+        <div class="workspace-toolbar__context">
+          {% block workspace_label %}{{ SITE_NAME }}{% endblock %}
         </div>
-        <a href="/logout" class="auth-link logout">
-          <i class="fas fa-sign-out-alt"></i>
-          <span>خروج</span>
-        </a>
+        <div class="workspace-account">
+          <a class="workspace-account__profile" href="{% url 'users-profile' %}">
+            <span class="workspace-account__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+            <span class="workspace-account__name">{{ user.get_full_name|default:user.username }}</span>
+          </a>
+          <a class="workspace-account__action" href="{% url 'logout' %}">خروج</a>
+        </div>
       {% else %}
-        <a href="/login/" class="auth-link">
-          <i class="fas fa-sign-in-alt"></i>
-          <span>ورود</span>
-        </a>
+        <a class="workspace-toolbar__brand" href="/">{{ SITE_NAME }}</a>
+        <a class="workspace-account__action" href="{% url 'login' %}">ورود</a>
       {% endif %}
+    </header>
+    <div class="main-content workspace-content" id="workspace-content" tabindex="-1">
+      {% block content %}{% endblock content %}
     </div>
   </div>
 </div>
 
-<div class="main-content">
-  {% block content %}
-  {% endblock content %}
-</div>
-
-<!-- ===== SCRIPTS ===== -->
 <script src="{% static 'js/popper.min.js' %}"></script>
 <script src="{% static 'js/all.min.js' %}"></script>
-
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    // ===== MENU TOGGLE =====
-    const menuToggle = document.getElementById("menu-toggle");
-    const menu = document.getElementById("main-menu");
-
-    if (menuToggle && menu) {
-      menuToggle.addEventListener("click", function(e) {
-        e.stopPropagation();
-        menu.classList.toggle("active");
-        const icon = this.querySelector("i");
-        if (icon) {
-          icon.classList.toggle("fa-bars");
-          icon.classList.toggle("fa-times");
-        }
-      });
-
-      // Close menu when clicking outside
-      document.addEventListener("click", function(e) {
-        if (!menu.contains(e.target) && !menuToggle.contains(e.target)) {
-          menu.classList.remove("active");
-          const icon = menuToggle.querySelector("i");
-          if (icon) {
-            icon.classList.add("fa-bars");
-            icon.classList.remove("fa-times");
-          }
-        }
-      });
-
-      // Mobile submenu toggle
-      const mediaQuery = window.matchMedia("(max-width: 992px)");
-      const items = document.querySelectorAll(".menu-item.has-submenu");
-
-      items.forEach(item => {
-        const submenu = item.querySelector(".submenu");
-        const link = item.querySelector("a");
-
-        if (submenu && link) {
-          link.addEventListener("click", function(e) {
-            if (mediaQuery.matches) {
-              e.preventDefault();
-              item.classList.toggle("open");
-              submenu.classList.toggle("open");
-            }
-          });
-        }
-      });
-    }
-
-    // ===== DESKTOP SUBMENU DELAY =====
-    const menuItems = document.querySelectorAll(".menu-item.has-submenu");
-
-    menuItems.forEach(item => {
-      let openTimer, closeTimer;
-      const submenu = item.querySelector(".submenu");
-
-      item.addEventListener("mouseenter", () => {
-        clearTimeout(closeTimer);
-        openTimer = setTimeout(() => {
-          submenu.style.opacity = "1";
-          submenu.style.visibility = "visible";
-          submenu.style.transform = "translateY(0) scale(1)";
-          submenu.style.pointerEvents = "auto";
-        }, 300);
-      });
-
-      item.addEventListener("mouseleave", () => {
-        clearTimeout(openTimer);
-        closeTimer = setTimeout(() => {
-          submenu.style.opacity = "0";
-          submenu.style.visibility = "hidden";
-          submenu.style.transform = "translateY(8px) scale(0.98)";
-          submenu.style.pointerEvents = "none";
-        }, 200);
-      });
-
-      submenu.addEventListener("mouseenter", () => {
-        clearTimeout(closeTimer);
-      });
-
-      submenu.addEventListener("mouseleave", () => {
-        closeTimer = setTimeout(() => {
-          submenu.style.opacity = "0";
-          submenu.style.visibility = "hidden";
-          submenu.style.transform = "translateY(8px) scale(0.98)";
-          submenu.style.pointerEvents = "none";
-        }, 200);
-      });
-    });
-  });
-</script>
-
-<!-- Bootstrap JS (bundle) -->
+<script src="{% static 'js/workspace.js' %}" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-        crossorigin="anonymous">
-</script>
-
+        crossorigin="anonymous"></script>
 {% block modals %}{% endblock modals %}
 {% block extra_js %}{% endblock extra_js %}
-
 </body>
 </html>

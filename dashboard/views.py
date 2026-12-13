@@ -1,15 +1,19 @@
-import json
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.db.models import Count
 from django.contrib.auth.models import User
 from django.utils.timezone import now, timedelta
 
 from users.models import BuyerActivity
+from .overview import personal_overview
 # Create your views here.
 
+@login_required
 def mian_dashboard(request):
-
-    return render(request, 'dashboard.html')
+    overview = personal_overview(
+        request.user, task_page=request.GET.get('task_page'), time_page=request.GET.get('time_page')
+    )
+    return render(request, 'dashboard.html', {'overview': overview})
 
 
 
@@ -131,8 +135,8 @@ def preinvoice_ration_sell_user_report(request):
 
     context = {
         'user_report':user_report,
-        "usernames": json.dumps(usernames),
-        "sell_ratios": json.dumps(sell_ratios),
-        "sell_price_ratios": json.dumps(sell_price_ratios),
+        "usernames": usernames,
+        "sell_ratios": sell_ratios,
+        "sell_price_ratios": sell_price_ratios,
     }
     return render(request, 'preinvoice_ratio_sell.html', context)

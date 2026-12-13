@@ -109,6 +109,8 @@ class LoginForm(PersianErrorMessagesMixin, AuthenticationForm):
         }),
     )
 
+    remember_me = forms.BooleanField(required=False)
+
     error_messages = {
         "invalid_login": "نام کاربری یا رمز عبور اشتباه است.",
         "inactive": "حساب کاربری شما غیرفعال شده است. لطفاً با مدیر سیستم تماس بگیرید.",

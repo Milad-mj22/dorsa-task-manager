@@ -99,6 +99,7 @@ def user_tasks_json(request):
 
             'start': time.datetime.strftime('%Y-%m-%d'),
             'start_jalalian': datetime2jalali(time.datetime).strftime('%Y/%m/%d'),
+            'priority': task.priority,
             'color': color,
             'allDay': True,
         }

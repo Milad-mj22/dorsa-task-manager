@@ -24,11 +24,14 @@
     </div>
 </div>
 
+{{ usernames|json_script:'invoice-usernames' }}
+{{ sell_ratios|json_script:'invoice-ratios' }}
+{{ sell_price_ratios|json_script:'invoice-price-ratios' }}
 <script>
-
-    const usernames = {{ usernames |safe }};
-    const sellRatios = {{ sell_ratios }};
-    const sellPriceRatios = {{ sell_price_ratios }};
+(() => {
+    const usernames = JSON.parse(document.getElementById('invoice-usernames').textContent);
+    const sellRatios = JSON.parse(document.getElementById('invoice-ratios').textContent);
+    const sellPriceRatios = JSON.parse(document.getElementById('invoice-price-ratios').textContent);
 
     // نمودار درصد تبدیل بر اساس تعداد
     new Chart(document.getElementById('countRatioChart').getContext('2d'), {
@@ -92,4 +95,5 @@
         }
     });
 
+})();
 </script>

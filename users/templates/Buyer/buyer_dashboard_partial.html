@@ -1,48 +1,46 @@
 {% load static %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>داشبورد مشتریان</title>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        .scroll-list {
+        .buyer-overview-fragment .scroll-list {
             max-height: 400px; /* ارتفاع برای حدود 10 آیتم */
             overflow-y: auto;
         }
 
-        .scroll-list::-webkit-scrollbar {
+        .buyer-overview-fragment .scroll-list::-webkit-scrollbar {
             width: 8px;
         }
 
-        .scroll-list::-webkit-scrollbar-thumb {
+        .buyer-overview-fragment .scroll-list::-webkit-scrollbar-thumb {
             background-color: rgba(0, 0, 0, 0.2);
             border-radius: 10px;
         }
 
-        .scroll-list::-webkit-scrollbar-track {
+        .buyer-overview-fragment .scroll-list::-webkit-scrollbar-track {
             background: transparent;
         }
 
-        .list-group-item {
+        .buyer-overview-fragment .list-group-item {
             min-height: 40px;
             display: flex;
             align-items: center;
         }
 
-        .list-group-item a {
+        .buyer-overview-fragment .list-group-item a {
             text-decoration: none;
             color: #1e3a8a;
             font-weight: 500;
         }
 
-        .list-group-item a:hover {
+        .buyer-overview-fragment .list-group-item a:hover {
             text-decoration: underline;
         }
     </style>
-</head>
-<body class="bg-light">
 
-<div class="container mt-4">
+
+
+<section class="container mt-4 buyer-overview-fragment">
 
     <h2 class="mb-4 text-center">📊 داشبورد مشتریان</h2>
 
@@ -121,17 +119,20 @@
             <canvas id="buyersChart" height="100"></canvas>
         </div>
     </div>
-</div>
+</section>
 
+{{ chart_labels|json_script:'buyers-chart-labels' }}
+{{ chart_data|json_script:'buyers-chart-values' }}
 <script>
+(() => {
     const ctx = document.getElementById('buyersChart').getContext('2d');
     const chart = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: {{ chart_labels|safe }},
+            labels: JSON.parse(document.getElementById('buyers-chart-labels').textContent),
             datasets: [{
                 label: 'تعداد خرید',
-                data: {{ chart_data|safe }},
+                data: JSON.parse(document.getElementById('buyers-chart-values').textContent),
                 backgroundColor: 'rgba(54, 162, 235, 0.7)',
                 borderColor: 'rgba(54, 162, 235, 1)',
                 borderWidth: 1
@@ -150,7 +151,5 @@
             }
         }
     });
+})();
 </script>
-
-</body>
-

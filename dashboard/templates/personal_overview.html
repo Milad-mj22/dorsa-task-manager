@@ -1,0 +1,148 @@
+{% load humanize l10n %}
+{% load to_jalali from custom_tags %}
+<main class="overview" id="overview">
+  <header class="overview-hero">
+    <div>
+      <h1>داشبورد کاری</h1>
+      <p>سلام، {{ user.profile.first_name|default:user.username }}</p>
+    </div>
+    <div class="overview-hero__actions">
+      <time datetime="{{ overview.week.6.date|date:'Y-m-d' }}"><bdi>{{ overview.today_label }}</bdi></time>
+      <a class="overview-button overview-button--light" href="{% url 'calendar_dashboard' %}">تقویم کاری</a>
+    </div>
+  </header>
+
+  <dl class="overview-metrics overview-metrics--totals" aria-label="مجموع کارکرد من در سامانه">
+    <div class="overview-metric">
+      <dt>کل ساعت‌های ثبت‌شده</dt>
+      <dd>
+        <bdi>{{ overview.total_hours|floatformat:'-2g' }}</bdi> <small>ساعت</small>
+        <a class="overview-link" href="#overview-time-history">جزئیات ثبت زمان <span aria-hidden="true">↓</span></a>
+      </dd>
+    </div>
+    <div class="overview-metric">
+      <dt>کل تسک‌های واگذارشده به من</dt>
+      <dd>
+        <bdi>{{ overview.counts.total|intcomma }}</bdi>
+        <a class="overview-link" href="#overview-task-history">جزئیات تسک‌ها <span aria-hidden="true">↓</span></a>
+      </dd>
+    </div>
+  </dl>
+
+  <dl class="overview-metrics" aria-label="وضعیت تسک‌ها و زمان هفتگی">
+    <div class="overview-metric overview-metric--violet">
+      <dt>در انتظار</dt>
+      <dd>{{ overview.counts.todo }}</dd>
+      <span class="overview-metric__mark" aria-hidden="true">○</span>
+    </div>
+    <div class="overview-metric overview-metric--amber">
+      <dt>در حال انجام</dt>
+      <dd>{{ overview.counts.doing }}</dd>
+      <span class="overview-metric__mark" aria-hidden="true">◐</span>
+    </div>
+    <div class="overview-metric overview-metric--green">
+      <dt>تکمیل‌شده</dt>
+      <dd>{{ overview.counts.done }}</dd>
+      <span class="overview-metric__mark" aria-hidden="true">✓</span>
+    </div>
+    <div class="overview-metric overview-metric--blue">
+      <dt>ساعت در ۷ روز اخیر</dt>
+      <dd><bdi>{{ overview.weekly_hours|floatformat:'-2g' }}</bdi></dd>
+      <span class="overview-metric__mark" aria-hidden="true">◷</span>
+    </div>
+  </dl>
+
+  <div class="overview-grid">
+    <section class="overview-panel" id="overview-task-history" tabindex="-1" aria-labelledby="overview-tasks-title">
+      <header class="overview-panel__header">
+        <h2 id="overview-tasks-title">تسک‌های من</h2>
+        {% if user.profile %}
+          <a class="overview-link" href="{% url 'task_list' %}?user={{ user.pk }}">تابلوی وظایف <span aria-hidden="true">←</span></a>
+        {% endif %}
+      </header>
+      <ul class="overview-tasks">
+        {% for task in overview.tasks %}
+          <li>
+            <div class="overview-task__name">
+              <strong>{{ task.title }}</strong>
+              <span>{{ task.story.project.name|default:'بدون پروژه' }} · <time datetime="{{ task.created_at|date:'Y-m-d' }}"><bdi>{{ task.created_at|to_jalali }}</bdi></time></span>
+              <span>زمان ثبت‌شدهٔ من <bdi>{{ task.personal_hours|floatformat:'-2g' }}</bdi> ساعت</span>
+              {% if task.description %}
+                <details class="overview-task__description">
+                  <summary>شرح تسک</summary>
+                  <p>{{ task.description|linebreaksbr }}</p>
+                </details>
+              {% endif %}
+            </div>
+            {% if task.status == 'doing' %}
+              <span class="overview-status overview-status--doing">در حال انجام</span>
+            {% elif task.status == 'done' %}
+              <span class="overview-status overview-status--done">تکمیل‌شده</span>
+            {% else %}
+              <span class="overview-status">در انتظار</span>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="overview-empty">تسکی به شما واگذار نشده است.</li>
+        {% endfor %}
+      </ul>
+      {% include 'overview_pagination.html' with page=overview.tasks page_key='task_page' other_page=overview.entries other_key='time_page' anchor='overview-task-history' label='صفحه‌بندی تسک‌ها' only %}
+    </section>
+
+    <section class="overview-panel" aria-labelledby="overview-time-title">
+      <header class="overview-panel__header">
+        <h2 id="overview-time-title">زمان ثبت‌شده</h2>
+        <span class="overview-panel__range">۷ روز اخیر</span>
+      </header>
+      {% if overview.has_weekly_entries %}
+        <dl class="overview-chart" aria-label="ساعت ثبت‌شده بر اساس روز">
+          {% for day in overview.week %}
+            <div>
+              <dt><time datetime="{{ day.date|date:'Y-m-d' }}"><bdi>{{ day.label }}</bdi></time></dt>
+              <dd>
+                <span class="overview-chart__track" aria-hidden="true"><span style="width: {{ day.percent|unlocalize }}%"></span></span>
+                <span class="overview-chart__value"><bdi>{{ day.hours|floatformat:'-2' }}</bdi> ساعت</span>
+              </dd>
+            </div>
+          {% endfor %}
+        </dl>
+      {% else %}
+        <p class="overview-empty">در این بازه زمانی ثبت نشده است.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="overview-panel overview-time-history" id="overview-time-history" tabindex="-1" aria-labelledby="overview-time-history-title">
+    <header class="overview-panel__header">
+      <h2 id="overview-time-history-title">تاریخچهٔ ثبت زمان</h2>
+      <span class="overview-panel__range">{{ overview.entries.paginator.count|intcomma }} ثبت</span>
+    </header>
+    {% if overview.entries %}
+      <div class="table-responsive">
+        <table class="overview-history-table" aria-labelledby="overview-time-history-title">
+          <thead>
+            <tr>
+              <th scope="col">تاریخ فعالیت</th>
+              <th scope="col">تسک</th>
+              <th scope="col">پروژه</th>
+              <th scope="col">ساعت</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in overview.entries %}
+              <tr>
+                <td><time datetime="{{ entry.datetime|date:'Y-m-d' }}"><bdi>{{ entry.datetime|to_jalali }}</bdi></time></td>
+                <td>{{ entry.task.title }}{% if entry.task.is_delete %} <span class="overview-panel__range">(تسک حذف‌شده)</span>{% endif %}</td>
+                <td>{{ entry.task.story.project.name|default:'بدون پروژه' }}</td>
+                <td><bdi>{{ entry.hours_spent|floatformat:'-2g' }}</bdi></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include 'overview_pagination.html' with page=overview.entries page_key='time_page' other_page=overview.tasks other_key='task_page' anchor='overview-time-history' label='صفحه‌بندی زمان‌های ثبت‌شده' only %}
+    {% else %}
+      <p class="overview-empty">هنوز زمانی در سامانه ثبت نکرده‌اید.</p>
+    {% endif %}
+  </section>
+</main>

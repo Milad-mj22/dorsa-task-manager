@@ -11,6 +11,7 @@ from khayyam import JalaliDatetime
 
 from Notification.models import NotificationStep
 from Notification.utils import notify_users_for_step, send_webpush
+from dashboard.overview import personal_overview
 from Projects.models import Project
 from users.EntryModule.EntryUtils import get_latest_exit, is_user_in , UserWorkTimeManager
 from .decorators import job_required
@@ -121,13 +122,13 @@ def logout_view(request):
     return render(request, 'users/logout.html')
 
 
+@login_required
 def home(request):
-    if not request.user.is_authenticated:
-        return redirect('login')   # اسم urlname صفحه لاگینت رو بزن (مثلاً 'login')
-
     return render(request, 'users/home.html', {
-        'company_name': Constants.NAME,
-        'vapid_public_key': settings.VAPID_PUBLIC_KEY
+        'overview': personal_overview(
+            request.user, task_page=request.GET.get('task_page'), time_page=request.GET.get('time_page')
+        ),
+        'vapid_public_key': settings.VAPID_PUBLIC_KEY,
     })
 
 class RegisterView(View):

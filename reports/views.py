@@ -998,6 +998,7 @@ import plotly.graph_objects as go
 from plotly.utils import PlotlyJSONEncoder
 import json
 from .google_sheets_integration import load_google_sheets_report_data
+from .sheet_calendar import jalali_date_label, parse_report_date, report_date_shortcuts
 
 # در views.py، بعد از importها اضافه کنید
 import plotly.io as pio
@@ -1231,13 +1232,16 @@ def google_sheets_dashboard(request):
     """داشبورد نمایش داده‌های Google Sheets با نمودارها"""
 
     # ========== دریافت پارامترهای فیلتر ==========
-    start_date = request.GET.get('start_date')
-    end_date = request.GET.get('end_date')
+    start_date = request.GET.get('start_date', '').strip()
+    end_date = request.GET.get('end_date', '').strip()
+    date_calendar = request.GET.get('date_calendar')
 
     selected_units = request.GET.getlist('units')  # این یک لیست از مقادیر انتخاب شده برمی‌گرداند
 
     filter_applied = False
-    filter_info = {'applied': False}
+    filter_info = {'applied': False, 'start_date': start_date, 'end_date': end_date}
+    selected_date_range = None
+    report_now = datetime.now(timezone.get_default_timezone())
     original_total = 0
 
     df, data_source = load_google_sheets_report_data()
@@ -1259,6 +1263,11 @@ def google_sheets_dashboard(request):
             df['full_name'] = df['full_name'].apply(normalize_persian_text)
         if 'project' in df.columns:
             df['project'] = df['project'].apply(normalize_persian_text)
+        if 'unit' in df.columns:
+            df['unit'] = df['unit'].map(normalize_persian_text)
+            available_units = sorted(set(df['unit'].dropna()) - {'', 'بدون واحد'})
+        else:
+            available_units = []
 
         # ========== پاکسازی داده‌ها ==========
         df = df.drop_duplicates()
@@ -1268,14 +1277,14 @@ def google_sheets_dashboard(request):
         # ========== تبدیل تاریخ ==========
         if 'date' in df.columns:
             try:
-                df['date'] = pd.to_datetime(df['date'], errors='coerce')
+                df['date'] = pd.to_datetime(df['date'], format='mixed', errors='coerce')
                 df = df.dropna(subset=['date'])
             except Exception as e:
                 print(f"خطا در تبدیل تاریخ: {e}")
 
         # ========== تبدیل ساعت به عدد ==========
         if 'hours' in df.columns:
-            df['hours'] = pd.to_numeric(df['hours'], errors='coerce')
+            df['hours'] = pd.to_numeric(df['hours'], errors='coerce').astype(float)
             df = df[df['hours'] > 0]
 
         # ========== ذخیره تعداد کل رکوردها قبل از فیلتر ==========
@@ -1284,31 +1293,26 @@ def google_sheets_dashboard(request):
         # ============================================================
         # ========== اعمال فیلتر تاریخ (در ابتدای پردازش) ==========
         # ============================================================
-        if start_date and end_date:
-            try:
-                start_date_parsed = pd.to_datetime(start_date)
-                end_date_parsed = pd.to_datetime(end_date) + pd.Timedelta(days=1)  # شامل کردن کل روز پایان
-                
-                # فیلتر کردن بر اساس بازه تاریخ
-                df = df[(df['date'] >= start_date_parsed) & (df['date'] < end_date_parsed)]
-                filter_applied = True
-                filter_info = {
-                    'applied': True,
-                    'start_date': start_date,
-                    'end_date': end_date,
-                    'records_count': len(df),
-                    'total_before': original_total
-                }
-                print(f"[FILTER] Applied date filter: {start_date} to {end_date}")
-                print(f"[FILTER] Records before: {original_total}, after: {len(df)}")
-                
-                # اگر بعد از فیلتر هیچ داده‌ای باقی نماند
-                if df.empty:
-                    print("[WARNING] No records found in the selected date range")
-                    
-            except Exception as e:
-                print(f"[FILTER] Error applying date filter: {e}")
-                filter_info = {'applied': False, 'error': str(e)}
+        if start_date or end_date:
+            if not (start_date and end_date):
+                filter_info['error'] = 'تاریخ شروع و پایان را وارد کنید.'
+            else:
+                try:
+                    start = parse_report_date(start_date, date_calendar)
+                    end = parse_report_date(end_date, date_calendar)
+                except (ValueError, OverflowError):
+                    filter_info['error'] = 'تاریخ نامعتبر است. تاریخ شمسی را مانند ۱۴۰۵/۰۱/۰۱ وارد کنید.'
+                else:
+                    filter_info.update(start_date=jalali_date_label(start), end_date=jalali_date_label(end))
+                    if start > end:
+                        filter_info['error'] = 'تاریخ پایان باید برابر یا بعد از تاریخ شروع باشد.'
+                    elif 'date' not in df.columns:
+                        filter_info['error'] = 'ستون تاریخ فعالیت در شیت پیدا نشد.'
+                    else:
+                        df = df[df['date'].dt.date.between(start, end)]
+                        selected_date_range = (start, end)
+                        filter_applied = True
+                        filter_info.update(applied=True, records_count=len(df), total_before=original_total)
 
 
 
@@ -1471,6 +1475,7 @@ def google_sheets_dashboard(request):
 
 
         for item in chart_daily_trend_data:
+            item['date_label'] = jalali_date_label(item['date'])
             item['hours'] = round(item['hours'])
             item['ma7'] = round(item['ma7'])
 
@@ -1492,7 +1497,8 @@ def google_sheets_dashboard(request):
                 chart_distribution_data.append({
                     'name': 'سایر',
                     'hours': round(other_hours, 2),
-                    'percentage': round((other_hours / total_hours * 100), 1) if total_hours > 0 else 0
+                    'percentage': round((other_hours / total_hours * 100), 1) if total_hours > 0 else 0,
+                    'is_aggregate': True,
                 })
             else:
                 for project in top_projects:
@@ -1517,8 +1523,8 @@ def google_sheets_dashboard(request):
 
         if 'date' in df.columns and not df.empty:
             date_range = {
-                'start': df['date'].min().strftime('%Y-%m-%d'),
-                'end': df['date'].max().strftime('%Y-%m-%d')
+                'start': jalali_date_label(df['date'].min().date()),
+                'end': jalali_date_label(df['date'].max().date())
             }
         else:
             date_range = {'start': 'نامشخص', 'end': 'نامشخص'}
@@ -1527,15 +1533,27 @@ def google_sheets_dashboard(request):
 
 
 
-        # ========== دریافت لیست واحدهای موجود در داده‌ها ==========
-        available_units = []
-        if 'unit' in df.columns and not df.empty:
-            available_units = df['unit'].unique().tolist()
-            available_units = [u for u in available_units if u and u != 'بدون واحد']
-        if available_units == []:
-            available_units= ['مکانیک','برق','نرم افزار']
-
-        data_preview = df.tail(20).to_html(classes='table table-striped table-hover', index=False) if not df.empty else None
+        preview = df.tail(20)
+        preview_labels = {
+            'date': 'تاریخ فعالیت (شمسی)',
+            'full_name': 'نام و نام خانوادگی',
+            'project': 'پروژه',
+            'hours': 'مدت (ساعت)',
+            'unit': 'واحد',
+            'wbs': 'عنوان تسک (WBS)',
+            'description': 'شرح فعالیت',
+            'result': 'خروجی',
+            'obstacle': 'مانع',
+            'timestamp': 'زمان ثبت فرم',
+            'email': 'ایمیل',
+            'user': 'کاربر',
+        }
+        if 'date' in preview.columns:
+            preview = preview.assign(date=preview['date'].dt.date.map(jalali_date_label))
+        preview_columns = [column for column in preview_labels if column in preview.columns]
+        preview_columns.extend(column for column in preview.columns if column not in preview_labels)
+        preview = preview[preview_columns].rename(columns=preview_labels)
+        data_preview = preview.to_html(classes='sheets-records-table', index=False, border=0) if not preview.empty else None
 
 
         # ========== آماده‌سازی context ==========
@@ -1548,7 +1566,7 @@ def google_sheets_dashboard(request):
                 'avg_daily_hours': round(avg_daily_hours, 2),
                 'std_daily_hours': round(std_daily_hours, 2),
                 'date_range': date_range,
-                'last_updated': timezone.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'last_updated': f'{jalali_date_label(report_now.date())} {report_now:%H:%M:%S}',
             },
             'rankings': {
                 'top_users': top_users[:10],
@@ -1566,8 +1584,10 @@ def google_sheets_dashboard(request):
                 'user_task_details': user_task_details,
             },
             'data_preview': data_preview,
+            'preview_count': len(preview),
             'total_data_rows': len(df),
             'filter_info': filter_info,
+            'date_shortcuts': list(report_date_shortcuts(report_now.date(), selected_date_range, selected_units)),
             'has_filter': filter_applied,
             'original_total': original_total,
             'is_filtered_empty': df.empty and filter_applied,  # برای نمایش پیغام خالی بودن

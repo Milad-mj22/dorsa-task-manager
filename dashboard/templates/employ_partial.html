@@ -17,10 +17,7 @@
 
 </style>
 
-<body class="bg-light">
-
-
-<div class="container mt-4">
+<section class="container mt-4">
 <hr>
     <h2 class="mb-4 text-center">📋 داشبورد فعالیت پرسنل</h2>
 
@@ -102,11 +99,14 @@
         </div>
     </div>
 
-</div>
+</section>
 
+{{ activity_by_type|json_script:'activity-by-type' }}
+{{ activity_by_user|json_script:'activity-by-user' }}
 <script>
+(() => {
     // نمودار فعالیت بر اساس نوع
-    const activityByType = {{ activity_by_type|safe }};
+    const activityByType = JSON.parse(document.getElementById('activity-by-type').textContent);
     const typeLabels = activityByType.map(item => item.activity_type);
     const typeCounts = activityByType.map(item => item.count);
 
@@ -134,7 +134,7 @@
     });
 
     // نمودار فعالیت کاربران
-    const activityByUser = {{ activity_by_user|safe }};
+    const activityByUser = JSON.parse(document.getElementById('activity-by-user').textContent);
     const userLabels = activityByUser.map(item => item.created_by__username);
     const userCounts = activityByUser.map(item => item.count);
 
@@ -160,7 +160,6 @@
             }
         }
     });
+})();
 </script>
-
-</body>
 

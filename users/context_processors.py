@@ -1,43 +1,36 @@
-
 from Constatns import Constants
-from users.models import MenuItem, UserRole, jobs
 
+
+def matches_navigation_path(url, path):
+    target = url.split('#', 1)[0].split('?', 1)[0]
+    return target.startswith('/') and not target.startswith('//') and target.rstrip('/') == path.rstrip('/')
 
 
 def menu_items_processor(request):
-   
-    SITE_LOGO = Constants.LOGO_PATH
-    SITE_NAME = Constants.NAME
-    PWA_DESCRIPTION = Constants.PWA_DESCRIPTION
-    TOPBAR_COLOR_START = Constants.TOPBAR_COLOR_START
-    TOPBAR_COLOR_END = Constants.TOPBAR_COLOR_END
+    context = {
+        'SITE_LOGO': Constants.LOGO_PATH,
+        'SITE_NAME': Constants.NAME,
+        'PWA_DESCRIPTION': Constants.PWA_DESCRIPTION,
+        'TOPBAR_COLOR_START': Constants.TOPBAR_COLOR_START,
+        'TOPBAR_COLOR_END': Constants.TOPBAR_COLOR_END,
+        'menu_items': [],
+        'navigation_items': [],
+    }
+    user = getattr(request, 'user', None)
+    profile = getattr(user, 'profile', None) if user and user.is_authenticated else None
+    job = getattr(profile, 'job_position', None)
+    if job is None:
+        return context
 
-
-   
-    try:
-        user = request.user
-        if not user.is_authenticated:
-            return {'menu_items': [] , 'SITE_LOGO':SITE_LOGO,'SITE_NAME':SITE_NAME , 'PWA_DESCRIPTION':PWA_DESCRIPTION,'TOPBAR_COLOR_START':TOPBAR_COLOR_START,'TOPBAR_COLOR_END':TOPBAR_COLOR_END}    
-
-
-        # گرفتن نقش‌های کاربر
-        roles = UserRole.objects.filter(user=user).values_list('role_id', flat=True)
-
-        # job = jobs.objects.filter(name=user.profile.).first()
-    # 
-        job = user.profile.job_position.name
-
-        items = user.profile.job_position.items.filter(show=True).order_by('order')
-
-        # To efficiently fetch related submenus of these items (assuming submenus is a related_name)
-        items = items.prefetch_related('submenus')
-
-
-        # گرفتن آیتم‌های منو مرتبط با نقش‌ها
-        # items = MenuItem.objects.filter(roles__id__in=roles).distinct().order_by('order')
-
-        return {'menu_items': items , 'SITE_LOGO':SITE_LOGO,'SITE_NAME':SITE_NAME , 'PWA_DESCRIPTION':PWA_DESCRIPTION,'TOPBAR_COLOR_START':TOPBAR_COLOR_START,'TOPBAR_COLOR_END':TOPBAR_COLOR_END}    
-    
-    except:
-        return {'menu_items': None , 'SITE_LOGO':SITE_LOGO,'SITE_NAME':SITE_NAME , 'PWA_DESCRIPTION':PWA_DESCRIPTION,'TOPBAR_COLOR_START':TOPBAR_COLOR_START,'TOPBAR_COLOR_END':TOPBAR_COLOR_END}    
-
+    items = list(job.items.filter(show=True).order_by('order', 'pk').prefetch_related('submenus'))
+    for item in items:
+        item.navigation_children = list(item.submenus.all())
+        item.navigation_current = matches_navigation_path(item.url, request.path)
+        for child in item.navigation_children:
+            child.navigation_current = matches_navigation_path(child.url, request.path)
+        item.navigation_open = item.navigation_current or any(
+            child.navigation_current for child in item.navigation_children
+        )
+    context['menu_items'] = items
+    context['navigation_items'] = items
+    return context

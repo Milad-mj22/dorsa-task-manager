@@ -53,14 +53,16 @@ def mission_create(request):
 def mission_flow_list(request, mission_id):
     """Show all flow steps for a mission, with approval statuses."""
     mission = get_object_or_404(Mission, id=mission_id)
-    flows = mission.flows.prefetch_related('approvers', 'approvals__user').all()
+    flows = list(mission.flows.prefetch_related('approvers', 'approvals'))
+    for flow in flows:
+        flow.approvals_by_user = {approval.user_id: approval for approval in flow.approvals.all()}
 
     context = {
         "mission": mission,
         "flows": flows,
         "user": request.user,
     }
-    return render(request, "missions/mission_flow_list.html", context)
+    return render(request, "Missions/mission_flow_list.html", context)
 
 
 @login_required

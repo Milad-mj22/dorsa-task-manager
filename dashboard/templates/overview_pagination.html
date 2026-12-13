@@ -1,0 +1,12 @@
+{% load l10n %}
+{% if page.has_other_pages %}
+  <nav class="overview-pagination" aria-label="{{ label }}">
+    {% if page.has_previous %}
+      <a class="overview-link" href="?{{ page_key }}={{ page.previous_page_number|unlocalize }}&amp;{{ other_key }}={{ other_page.number|unlocalize }}#{{ anchor }}">صفحهٔ قبل</a>
+    {% endif %}
+    <span>صفحهٔ {{ page.number }} از {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a class="overview-link" href="?{{ page_key }}={{ page.next_page_number|unlocalize }}&amp;{{ other_key }}={{ other_page.number|unlocalize }}#{{ anchor }}">صفحهٔ بعد</a>
+    {% endif %}
+  </nav>
+{% endif %}

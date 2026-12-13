@@ -1,0 +1,41 @@
+.workspace-login {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    place-items: center;
+    margin: 0;
+    padding: clamp(1rem, 5vw, 3rem);
+    line-height: 1.65;
+}
+
+.workspace-login *, .workspace-login *::before { box-sizing: border-box; }
+.workspace-login__card { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); overflow: hidden; width: min(100%, 55rem); border: 1px solid var(--workspace-line); border-radius: 1.25rem; background: #fff; box-shadow: 0 16px 55px #2c1f541a; }
+.workspace-login__brand { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .75rem; background: #241e3e; color: #fff; font-size: 1.125rem; font-weight: 750; padding: clamp(1.25rem, 4vw, 2.5rem); }
+.workspace-login__brand img { max-width: 100%; }
+.workspace-login__brand img:first-child { width: 5rem; min-height: 2rem; object-fit: contain; background: #fff; border-radius: .55rem; padding: .3rem; }
+.workspace-login__banner { width: 100%; border-radius: .75rem; object-fit: cover; max-block-size: 12rem; margin-block-start: .5rem; }
+.workspace-login__content { min-width: 0; padding: clamp(1.25rem, 4vw, 2.5rem); }
+.workspace-login h1 { margin: 0 0 1.125rem; font-size: clamp(1.375rem, 3vw, 1.875rem); }
+.workspace-login__alert { margin-block-end: 1rem; padding: .625rem .875rem; border-radius: .625rem; background: #fff1f4; color: #862346; }
+.workspace-login__alert p { margin: 0; }
+.workspace-login__field { margin-block-end: 1rem; }
+.workspace-login__field > label { display: block; margin-block-end: .3rem; font-weight: 650; }
+.workspace-login__field input { width: 100%; min-height: 2.875rem; padding: .5rem .75rem; border: 1px solid #bcb4ce; border-radius: .625rem; background: #fff; color: var(--workspace-text); font: inherit; direction: ltr; }
+.workspace-login__password { display: flex; align-items: stretch; gap: .375rem; }
+.workspace-login__password input { min-width: 0; }
+.workspace-login__password button { flex: none; padding-inline: .5rem; background: #f0ebfb; color: var(--workspace-accent); border: 0; border-radius: .625rem; font: inherit; cursor: pointer; }
+.workspace-login__options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .625rem; font-size: .875rem; }
+.workspace-login__options label { display: flex; align-items: center; gap: .375rem; }
+.workspace-login__options input { accent-color: var(--workspace-accent); }
+.workspace-login__options a { color: var(--workspace-accent); }
+.workspace-login__submit { width: 100%; min-height: 2.875rem; margin-block-start: 1.125rem; border: 0; border-radius: .625rem; background: var(--workspace-accent); color: #fff; font: 750 1rem/1.5 Vazirmatn, Tahoma, sans-serif; cursor: pointer; }
+.workspace-login__submit:hover { background: #482897; }
+.workspace-login :focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 3px; }
+.workspace-login .errorlist { margin: .375rem 0 0; padding-inline-start: 1.25rem; color: #862346; font-size: .875rem; }
+
+@media (max-width: 42rem) {
+    .workspace-login__card { grid-template-columns: minmax(0, 1fr); }
+    .workspace-login__brand { flex-direction: row; align-items: center; justify-content: flex-start; }
+    .workspace-login__banner { display: none; }
+}
