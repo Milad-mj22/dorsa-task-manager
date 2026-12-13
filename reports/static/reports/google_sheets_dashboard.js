@@ -99,6 +99,7 @@
         const next = document.getElementById('sheets-trend-next');
         const reset = document.getElementById('sheets-trend-reset');
         const range = document.getElementById('sheets-trend-range');
+        const panHint = document.getElementById('sheets-trend-pan-hint');
         const expand = document.getElementById('sheets-trend-expand');
         const trendDialog = document.getElementById('sheets-trend-dialog');
         const trendDialogBody = document.getElementById('sheets-trend-dialog-body');
@@ -107,6 +108,7 @@
 
         let start = 0;
         let size = trend.length;
+        let pan = null;
         let totalCents = 0;
         const cumulativeHours = trend.map(day => {
             totalCents += Math.round(Number(day.hours) * 100);
@@ -152,6 +154,7 @@
         const chart = mountChart('chart-daily-trend', {
             type: 'line',
             data: visibleData(),
+            plugins: [{ id: 'trend-pan', beforeEvent: () => !pan?.dragging }],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -172,6 +175,7 @@
         }
         dailyValues.open = false;
         expand.hidden = false;
+        const canvas = chart.canvas;
 
         function syncControls() {
             const end = start + size;
@@ -183,6 +187,11 @@
             previous.disabled = start === 0;
             next.disabled = end === trend.length;
             average.disabled = mode.value === 'cumulative' || trend.length < 2;
+            canvas.classList.toggle('is-pannable', size < trend.length);
+            panHint.textContent = size < trend.length
+                ? 'برای جابه‌جایی در بازه، نمودار را با ماوس به چپ یا راست بکشید.'
+                : 'برای جابه‌جایی با ماوس، ابتدا با دکمهٔ + بازه را بزرگ‌نمایی کنید.';
+            panHint.hidden = trend.length < 2;
         }
 
         function updateChart() {
@@ -196,14 +205,62 @@
         }
 
         function showRange(first, length) {
-            size = Math.min(trend.length, length);
-            start = Math.max(0, Math.min(first, trend.length - size));
+            const nextSize = Math.min(trend.length, length);
+            const nextStart = Math.max(0, Math.min(first, trend.length - nextSize));
+            if (start === nextStart && size === nextSize) return;
+            size = nextSize;
+            start = nextStart;
             updateChart();
         }
 
         function zoom(length) {
             showRange(start + Math.floor((size - length) / 2), length);
         }
+
+        canvas.addEventListener('pointerdown', (event) => {
+            if (pan || size === trend.length || event.pointerType !== 'mouse' || event.button !== 0) return;
+            const bounds = canvas.getBoundingClientRect();
+            const area = chart.chartArea;
+            if (!area || !bounds.width || !bounds.height) return;
+
+            const x = (event.clientX - bounds.left) * chart.width / bounds.width;
+            const y = (event.clientY - bounds.top) * chart.height / bounds.height;
+            if (x < area.left || x > area.right || y < area.top || y > area.bottom) return;
+
+            const ticks = Math.max(1, size - (kind.value === 'bar' ? 0 : 1));
+            const pixelsPerDay = (area.right - area.left) * bounds.width / chart.width / ticks;
+            if (pixelsPerDay <= 0) return;
+            pan = { pointerId: event.pointerId, origin: event.clientX, start, pixelsPerDay, dragging: false };
+            canvas.setPointerCapture(event.pointerId);
+        });
+
+        canvas.addEventListener('pointermove', (event) => {
+            if (event.pointerId !== pan?.pointerId) return;
+            const distance = event.clientX - pan.origin;
+            if (!pan.dragging) {
+                if (Math.abs(distance) < 4) return;
+                pan.dragging = true;
+                canvas.classList.add('is-panning');
+                chart.setActiveElements([]);
+                chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+                chart.draw();
+            }
+            showRange(pan.start - Math.round(distance / pan.pixelsPerDay), size);
+        });
+
+        function stopPan() {
+            if (!pan) return;
+            const { pointerId } = pan;
+            pan = null;
+            canvas.classList.remove('is-panning');
+            if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+        }
+
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => {
+            canvas.addEventListener(name, (event) => {
+                if (event.pointerId === pan?.pointerId) stopPan();
+            });
+        });
 
         [kind, mode, average].forEach(field => field.addEventListener('change', updateChart));
         zoomIn.addEventListener('click', () => zoom(Math.ceil(size / 2)));
@@ -213,11 +270,13 @@
         reset.addEventListener('click', () => showRange(0, trend.length));
         expand.addEventListener('click', () => {
             if (trendDialog.open) return;
+            stopPan();
             trendDialogBody.append(view);
             trendDialog.showModal();
             requestAnimationFrame(() => chart.resize());
         });
         trendDialog.addEventListener('close', () => {
+            stopPan();
             home.insertBefore(view, dailyValues);
             expand.focus();
             requestAnimationFrame(() => chart.resize());

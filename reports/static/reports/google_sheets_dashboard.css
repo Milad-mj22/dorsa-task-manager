@@ -157,6 +157,9 @@
 .sheets-trend-navigation .sheets-button { min-block-size: 2rem; min-inline-size: 2rem; padding: .25rem .5rem; font-size: .75rem; }
 .sheets-trend-navigation .sheets-button:disabled { opacity: .48; cursor: default; }
 .sheets-trend-navigation output { color: var(--sheet-muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.sheets-trend-pan-hint { color: var(--sheet-muted); font-size: .78rem; }
+.sheets-trend canvas.is-pannable { cursor: grab; }
+.sheets-trend canvas.is-panning { cursor: grabbing; }
 .sheets-trend-dialog { inline-size: min(74rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); }
 .sheets-trend-dialog .sheets-trend { block-size: clamp(16rem, 62dvh, 38rem); }
 .sheets-trend-dialog :focus-visible { outline: 2px solid var(--sheet-accent); outline-offset: 3px; }

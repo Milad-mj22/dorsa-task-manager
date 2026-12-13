@@ -129,9 +129,10 @@
                                     <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-reset">کل بازه</button>
                                     <output id="sheets-trend-range" aria-live="polite" dir="rtl"></output>
                                 </div>
+                                <p id="sheets-trend-pan-hint" class="sheets-trend-pan-hint"></p>
                             </div>
                             <div class="sheets-trend" id="sheets-trend">
-                                <canvas id="chart-daily-trend" role="img" aria-label="ساعات ثبت‌شده به تفکیک روز شمسی"></canvas>
+                                <canvas id="chart-daily-trend" role="img" aria-label="ساعات ثبت‌شده به تفکیک روز شمسی" aria-describedby="sheets-trend-pan-hint"></canvas>
                             </div>
                         </div>
                         <details class="sheets-details" id="sheets-daily-values" open>
