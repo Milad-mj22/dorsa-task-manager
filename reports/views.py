@@ -1466,18 +1466,15 @@ def google_sheets_dashboard(request):
             daily_trend.columns = ['date', 'hours']
             daily_trend = daily_trend.sort_values('date')
             
-            if len(daily_trend) > 7:
-                daily_trend['ma7'] = daily_trend['hours'].rolling(window=7, min_periods=1).mean()
-            else:
-                daily_trend['ma7'] = daily_trend['hours']
+            daily_trend['ma7'] = daily_trend['hours'].rolling(window=7, min_periods=1).mean()
             
             chart_daily_trend_data = daily_trend.to_dict('records')
 
 
         for item in chart_daily_trend_data:
             item['date_label'] = jalali_date_label(item['date'])
-            item['hours'] = round(item['hours'])
-            item['ma7'] = round(item['ma7'])
+            item['hours'] = round(item['hours'], 2)
+            item['ma7'] = round(item['ma7'], 2)
 
 
         # داده‌های نمودار توزیع ساعات

@@ -80,48 +80,78 @@
 
     function mountChart(id, config) {
         const canvas = document.getElementById(id);
-        if (!canvas || !window.Chart) return false;
+        if (!canvas || !window.Chart) return null;
         canvas.parentElement.hidden = false;
-        new window.Chart(canvas, config);
-        return true;
+        return new window.Chart(canvas, config);
     }
 
-    function renderCharts() {
-        if (!window.Chart) return;
-        const style = getComputedStyle(dashboard);
-        const series = (index) => style.getPropertyValue(`--sheet-series-${index + 1}`).trim();
-        const fontFamily = style.fontFamily;
-        const labelColor = style.getPropertyValue('--sheet-muted').trim();
-
+    function renderTrend(series, fontFamily, labelColor) {
         const trend = data.daily_trend;
-        if (trend.length && mountChart('chart-daily-trend', {
+        const view = document.getElementById('sheets-trend-view');
+        if (!view || !trend.length) return;
+
+        const kind = document.getElementById('sheets-trend-kind');
+        const mode = document.getElementById('sheets-trend-mode');
+        const average = document.getElementById('sheets-trend-average');
+        const zoomIn = document.getElementById('sheets-trend-zoom-in');
+        const zoomOut = document.getElementById('sheets-trend-zoom-out');
+        const previous = document.getElementById('sheets-trend-prev');
+        const next = document.getElementById('sheets-trend-next');
+        const reset = document.getElementById('sheets-trend-reset');
+        const range = document.getElementById('sheets-trend-range');
+        const expand = document.getElementById('sheets-trend-expand');
+        const trendDialog = document.getElementById('sheets-trend-dialog');
+        const trendDialogBody = document.getElementById('sheets-trend-dialog-body');
+        const home = view.parentElement;
+        const dailyValues = document.getElementById('sheets-daily-values');
+
+        let start = 0;
+        let size = trend.length;
+        let totalCents = 0;
+        const cumulativeHours = trend.map(day => {
+            totalCents += Math.round(Number(day.hours) * 100);
+            return totalCents / 100;
+        });
+        average.checked = trend.length > 7;
+
+        function visibleData() {
+            const end = start + size;
+            const days = trend.slice(start, end);
+            const cumulative = mode.value === 'cumulative';
+            const bar = kind.value === 'bar';
+            const datasets = [{
+                type: bar ? 'bar' : 'line',
+                label: cumulative ? 'ساعات تجمعی از ابتدای گزارش' : 'ساعات ثبت‌شده',
+                data: cumulative ? cumulativeHours.slice(start, end) : days.map(day => day.hours),
+                borderColor: series(0),
+                backgroundColor: bar ? series(0) : '#6446c720',
+                fill: kind.value === 'area',
+                borderWidth: 2,
+                borderRadius: 4,
+                tension: .25,
+                pointRadius: days.length > 40 ? 0 : 2,
+                pointHoverRadius: 4,
+            }];
+            if (!cumulative && average.checked) {
+                datasets.push({
+                    type: 'line',
+                    label: 'میانگین ۷ روزِ دارای ثبت',
+                    data: days.map(day => day.ma7),
+                    borderColor: series(1),
+                    borderWidth: 2,
+                    borderDash: [4, 3],
+                    pointRadius: 0,
+                    tension: .25,
+                    order: -1,
+                });
+            }
+            return { labels: days.map(day => day.date_label), datasets };
+        }
+
+        view.hidden = false;
+        const chart = mountChart('chart-daily-trend', {
             type: 'line',
-            data: {
-                labels: trend.map(day => day.date_label),
-                datasets: [
-                    {
-                        label: 'ساعات ثبت‌شده',
-                        data: trend.map(day => day.hours),
-                        borderColor: series(0),
-                        backgroundColor: '#6446c720',
-                        fill: true,
-                        borderWidth: 2,
-                        tension: .25,
-                        pointRadius: trend.length > 40 ? 0 : 2,
-                        pointHoverRadius: 4,
-                    },
-                    {
-                        label: 'میانگین متحرک ۷ روزه',
-                        data: trend.map(day => day.ma7),
-                        borderColor: series(1),
-                        borderWidth: 2,
-                        borderDash: [4, 3],
-                        pointRadius: 0,
-                        tension: .25,
-                        hidden: trend.length <= 7,
-                    },
-                ],
-            },
+            data: visibleData(),
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -131,14 +161,78 @@
                     y: { beginAtZero: true, ticks: { color: labelColor, callback: value => numbers.format(value), font: { family: fontFamily } } },
                 },
                 plugins: {
-                    legend: { position: 'bottom', rtl: true, labels: { color: labelColor, usePointStyle: true, font: { family: fontFamily } } },
+                    legend: { position: 'bottom', rtl: true, onClick: null, labels: { color: labelColor, usePointStyle: true, font: { family: fontFamily } } },
                     tooltip: { rtl: true, titleFont: { family: fontFamily }, bodyFont: { family: fontFamily }, callbacks: { label: item => `${item.dataset.label} · ${hoursLabel(item.parsed.y)}` } },
                 },
             },
-        })) {
-            document.getElementById('sheets-daily-values').open = false;
+        });
+        if (!chart) {
+            view.hidden = true;
+            return;
+        }
+        dailyValues.open = false;
+        expand.hidden = false;
+
+        function syncControls() {
+            const end = start + size;
+            const first = trend[start].date_label;
+            const last = trend[end - 1].date_label;
+            range.textContent = first === last ? first : `${first} تا ${last}`;
+            zoomIn.disabled = size <= 1;
+            zoomOut.disabled = reset.disabled = size === trend.length;
+            previous.disabled = start === 0;
+            next.disabled = end === trend.length;
+            average.disabled = mode.value === 'cumulative' || trend.length < 2;
         }
 
+        function updateChart() {
+            const visible = visibleData();
+            chart.data.labels = visible.labels;
+            chart.data.datasets = visible.datasets;
+            chart.options.scales.x.offset = kind.value === 'bar';
+            chart.canvas.setAttribute('aria-label', visible.datasets[0].label);
+            chart.update('none');
+            syncControls();
+        }
+
+        function showRange(first, length) {
+            size = Math.min(trend.length, length);
+            start = Math.max(0, Math.min(first, trend.length - size));
+            updateChart();
+        }
+
+        function zoom(length) {
+            showRange(start + Math.floor((size - length) / 2), length);
+        }
+
+        [kind, mode, average].forEach(field => field.addEventListener('change', updateChart));
+        zoomIn.addEventListener('click', () => zoom(Math.ceil(size / 2)));
+        zoomOut.addEventListener('click', () => zoom(size * 2));
+        previous.addEventListener('click', () => showRange(start - Math.ceil(size / 2), size));
+        next.addEventListener('click', () => showRange(start + Math.ceil(size / 2), size));
+        reset.addEventListener('click', () => showRange(0, trend.length));
+        expand.addEventListener('click', () => {
+            if (trendDialog.open) return;
+            trendDialogBody.append(view);
+            trendDialog.showModal();
+            requestAnimationFrame(() => chart.resize());
+        });
+        trendDialog.addEventListener('close', () => {
+            home.insertBefore(view, dailyValues);
+            expand.focus();
+            requestAnimationFrame(() => chart.resize());
+        });
+        syncControls();
+    }
+
+    function renderCharts() {
+        if (!window.Chart) return;
+        const style = getComputedStyle(dashboard);
+        const series = (index) => style.getPropertyValue(`--sheet-series-${index + 1}`).trim();
+        const fontFamily = style.fontFamily;
+        const labelColor = style.getPropertyValue('--sheet-muted').trim();
+
+        renderTrend(series, fontFamily, labelColor);
         const distribution = data.distribution;
         if (distribution.length) mountChart('chart-distribution', {
             type: 'doughnut',

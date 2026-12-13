@@ -97,11 +97,42 @@
                 <article class="sheets-panel">
                     <div class="sheets-panel__heading">
                         <h2>روند ثبت زمان</h2>
-                        {% if chart_data.daily_trend %}<p>میانگین روزانه <bdi>{{ stats.avg_daily_hours|floatformat:'-2g' }}</bdi> ساعت</p>{% endif %}
+                        {% if chart_data.daily_trend %}
+                            <p>میانگین روزانه <bdi>{{ stats.avg_daily_hours|floatformat:'-2g' }}</bdi> ساعت</p>
+                            <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-expand" aria-haspopup="dialog" aria-controls="sheets-trend-dialog" hidden>نمای بزرگ</button>
+                        {% endif %}
                     </div>
                     {% if chart_data.daily_trend %}
-                        <div class="sheets-trend" id="sheets-trend" hidden>
-                            <canvas id="chart-daily-trend" role="img" aria-label="ساعات ثبت‌شده به تفکیک روز شمسی"></canvas>
+                        <div id="sheets-trend-view" hidden>
+                            <div class="sheets-trend-controls">
+                                <div class="sheets-trend-settings" role="group" aria-label="تنظیمات نمودار روند ثبت زمان">
+                                    <label for="sheets-trend-kind">نوع نمودار
+                                        <select id="sheets-trend-kind">
+                                            <option value="area">ناحیه‌ای</option>
+                                            <option value="line">خطی</option>
+                                            <option value="bar">ستونی</option>
+                                        </select>
+                                    </label>
+                                    <label for="sheets-trend-mode">نمایش ساعات
+                                        <select id="sheets-trend-mode">
+                                            <option value="daily">روزانه</option>
+                                            <option value="cumulative">تجمعی</option>
+                                        </select>
+                                    </label>
+                                    <label class="sheets-trend-average"><input type="checkbox" id="sheets-trend-average"> میانگین ۷ روزِ دارای ثبت</label>
+                                </div>
+                                <div class="sheets-trend-navigation" role="group" aria-label="بزرگ‌نمایی و حرکت در بازهٔ نمودار">
+                                    <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-zoom-in" aria-label="بزرگ‌نمایی بازه" title="بزرگ‌نمایی بازه">+</button>
+                                    <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-zoom-out" aria-label="کوچک‌نمایی بازه" title="کوچک‌نمایی بازه">−</button>
+                                    <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-prev">روزهای قبل</button>
+                                    <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-next">روزهای بعد</button>
+                                    <button type="button" class="sheets-button sheets-button--secondary" id="sheets-trend-reset">کل بازه</button>
+                                    <output id="sheets-trend-range" aria-live="polite" dir="rtl"></output>
+                                </div>
+                            </div>
+                            <div class="sheets-trend" id="sheets-trend">
+                                <canvas id="chart-daily-trend" role="img" aria-label="ساعات ثبت‌شده به تفکیک روز شمسی"></canvas>
+                            </div>
                         </div>
                         <details class="sheets-details" id="sheets-daily-values" open>
                             <summary>مقادیر روزانه <span>{{ chart_data.daily_trend|length }} روز</span></summary>
@@ -187,6 +218,15 @@
 {% endblock %}
 
 {% block modals %}
+{% if chart_data.daily_trend %}
+    <dialog class="sheets-dialog sheets-trend-dialog" id="sheets-trend-dialog" aria-labelledby="sheets-trend-dialog-title" dir="rtl">
+        <header class="sheets-dialog__header">
+            <h2 id="sheets-trend-dialog-title">روند ثبت زمان</h2>
+            <form method="dialog"><button class="sheets-button sheets-button--secondary" autofocus>بستن نمای بزرگ</button></form>
+        </header>
+        <div id="sheets-trend-dialog-body"></div>
+    </dialog>
+{% endif %}
 <dialog class="sheets-dialog" id="projectDetailModal" aria-labelledby="projectModalTitle" dir="rtl">
     <header class="sheets-dialog__header">
         <h2 id="projectModalTitle"></h2>
