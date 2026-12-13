@@ -8,6 +8,29 @@ from googleapiclient.discovery import build
 from django.conf import settings
 
 
+def load_google_sheets_report_data():
+    """Load report data using the configured source."""
+    source = 'Google Sheets'
+    if settings.DEBUG and getattr(settings, 'USE_LOCAL_EXCEL_FOR_DEBUG', False):
+        path = getattr(settings, 'LOCAL_EXCEL_PATH', None)
+        if path and os.path.exists(path):
+            try:
+                extension = os.path.splitext(path)[1].lower()
+                if extension == '.csv':
+                    data = pd.read_csv(path, encoding='utf-8')
+                else:
+                    engines = {'.xlsx': 'openpyxl', '.xls': 'xlrd'}
+                    data = pd.read_excel(path, engine=engines[extension])
+                return data, f'Local file ({os.path.basename(path)})'
+            except Exception:
+                traceback.print_exc()
+                source = 'Google Sheets (Fallback after error)'
+        else:
+            source = 'Google Sheets (Fallback)'
+
+    return GoogleSheetsManager().get_sheet_data(), source
+
+
 class GoogleSheetsManager:
     """مدیریت اتصال و عملیات روی Google Sheets"""
 

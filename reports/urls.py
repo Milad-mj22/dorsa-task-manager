@@ -22,6 +22,7 @@ urlpatterns = [
     path('daily-report/export/excel/', views.export_daily_report_excel, name='export_daily_excel'),
     path('daily-report/export/excel_khani/', views.export_daily_report_excel_khani, name='export_daily_excel_khani'),
     path('google-sheets-dashboard/', views.google_sheets_dashboard, name='google_sheets_dashboard'),
+    path('monthly-project-hours/', views.monthly_project_hours, name='monthly_project_hours'),
 
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

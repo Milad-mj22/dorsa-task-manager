@@ -1,6 +1,4 @@
 
-import os
-
 from django.shortcuts import render
 from django.db.models import Sum
 from django.shortcuts import render
@@ -999,7 +997,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.utils import PlotlyJSONEncoder
 import json
-from .google_sheets_integration import GoogleSheetsManager
+from .google_sheets_integration import load_google_sheets_report_data
 
 # در views.py، بعد از importها اضافه کنید
 import plotly.io as pio
@@ -1024,8 +1022,28 @@ from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-# اگر GoogleSheetsManager در فایل دیگری تعریف شده، این خط را با import صحیح جایگزین کنید
-# from .utils import GoogleSheetsManager
+GOOGLE_SHEETS_REPORT_COLUMNS = {
+    'Timestamp': 'timestamp',
+    'نام و نام خانوادگی': 'full_name',
+    '(میلادی) تاریخ فعالیت': 'date',
+    'عنوان پروژه': 'project',
+    'WBS عنوان تسک': 'wbs',
+    'شرح فعالیت انجام شده': 'description',
+    'نتیجه/خروجی فعالیت': 'result',
+    '(ساعت) زمان صرف شده در این فعالیت': 'hours',
+    'مانع یا مشکل پیرامون انجام این تسک': 'obstacle',
+    'Email Address': 'email',
+    'Project': 'project',
+    'User': 'user',
+    'Hours': 'hours',
+    'Date': 'date',
+}
+
+
+def rename_google_sheets_report_columns(df):
+    return df.rename(columns=lambda column: GOOGLE_SHEETS_REPORT_COLUMNS.get(
+        str(column).strip(), str(column).strip()
+    ))
 
 
 def normalize_persian_text(value):
@@ -1058,6 +1076,79 @@ def normalize_persian_text(value):
     s = re.sub(r'\s+', ' ', s).strip()
 
     return s
+
+
+def build_monthly_project_hours(df):
+    """Sum recorded activity hours by Jalali month, person, and project."""
+    df = rename_google_sheets_report_columns(df)
+    name_column = 'full_name' if 'full_name' in df.columns else 'user'
+    columns = [name_column, 'date', 'project', 'hours']
+    if not set(columns).issubset(df.columns):
+        raise ValueError('ستون‌های نام، تاریخ فعالیت، پروژه و ساعت در شیت لازم‌اند.')
+
+    data = df.drop_duplicates()[columns].rename(columns={name_column: 'person'})
+    digits = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫', '01234567890123456789.')
+    dates = pd.to_datetime(data['date'].astype('string').str.translate(digits),
+                           format='mixed', errors='coerce')
+    hours = pd.to_numeric(data['hours'].astype('string').str.translate(digits),
+                          errors='coerce')
+    valid = dates.notna() & hours.gt(0) & hours.lt(float('inf'))
+    data = data.loc[valid].copy()
+    data['hours'] = hours.loc[valid]
+    data['month'] = dates.loc[valid].map(
+        lambda value: jdatetime.date.fromgregorian(date=value.date()).strftime('%Y-%m')
+    )
+    for column, fallback in [('person', 'ناشناس'), ('project', 'بدون پروژه')]:
+        data[column] = data[column].map(normalize_persian_text).replace('', fallback).fillna(fallback)
+
+    monthly_hours = (
+        data.groupby(['month', 'person', 'project'], as_index=False)['hours'].sum()
+        .sort_values(['month', 'person', 'hours', 'project'], ascending=[False, True, False, True])
+    )
+    months = []
+    for month, rows in monthly_hours.groupby('month', sort=False):
+        year, month_number = month.split('-')
+        months.append({
+            'key': month,
+            'label': f'{jdatetime.date.j_months_fa[int(month_number) - 1]} {year}',
+            'total_hours': rows['hours'].sum(),
+            'project_count': rows.loc[rows['project'] != 'بدون پروژه', 'project'].nunique(),
+            'people': [
+                {
+                    'name': person,
+                    'total_hours': projects['hours'].sum(),
+                    'projects': projects[['project', 'hours']].to_dict('records'),
+                }
+                for person, projects in rows.groupby('person', sort=False)
+            ],
+        })
+    return months
+
+
+@login_required
+def monthly_project_hours(request):
+    df, _ = load_google_sheets_report_data()
+    context = {}
+    if df is None:
+        context['error'] = 'دریافت داده‌ها از Google Sheets ممکن نشد.'
+    elif not df.empty:
+        try:
+            months = build_monthly_project_hours(df)
+        except ValueError as error:
+            context['error'] = str(error)
+        else:
+            if months:
+                selected_month = request.GET.get('month') or months[0]['key']
+                if selected_month != 'all' and not any(month['key'] == selected_month for month in months):
+                    selected_month = months[0]['key']
+                context = {
+                    'months': months,
+                    'selected_month': selected_month,
+                    'visible_months': [month for month in months
+                                       if selected_month in ('all', month['key'])],
+                }
+
+    return render(request, 'monthly_project_hours.html', context)
 
 
 
@@ -1135,7 +1226,6 @@ def prepare_user_task_details(df):
 
 
 
-from django.conf import settings
 @login_required
 def google_sheets_dashboard(request):
     """داشبورد نمایش داده‌های Google Sheets با نمودارها"""
@@ -1150,45 +1240,7 @@ def google_sheets_dashboard(request):
     filter_info = {'applied': False}
     original_total = 0
 
-    # ایجاد نمونه از مدیریت Google Sheets
-    if settings.DEBUG and getattr(settings, 'USE_LOCAL_EXCEL_FOR_DEBUG', False):
-        try:
-            excel_path = getattr(settings, 'LOCAL_EXCEL_PATH', None)
-            
-            if excel_path and os.path.exists(excel_path):
-                print(f"[DEBUG] Reading data from local file: {excel_path}")
-                
-                if excel_path.endswith('.xlsx'):
-                    df = pd.read_excel(excel_path, engine='openpyxl')
-                elif excel_path.endswith('.xls'):
-                    df = pd.read_excel(excel_path, engine='xlrd')
-                elif excel_path.endswith('.csv'):
-                    df = pd.read_csv(excel_path, encoding='utf-8')
-                else:
-                    raise ValueError(f"Unsupported file format: {excel_path}")
-                
-                print(f"[DEBUG] Successfully loaded {len(df)} records from local file")
-                data_source = f"Local file ({os.path.basename(excel_path)})"
-            else:
-                print(f"[DEBUG] Local file not found: {excel_path}")
-                print("[DEBUG] Falling back to Google Sheets...")
-                
-                gs_manager = GoogleSheetsManager()
-                df = gs_manager.get_sheet_data()
-                data_source = "Google Sheets (Fallback)"
-                
-        except Exception as e:
-            print(f"[DEBUG] Error reading local file: {e}")
-            print("[DEBUG] Falling back to Google Sheets...")
-            
-            gs_manager = GoogleSheetsManager()
-            df = gs_manager.get_sheet_data()
-            data_source = "Google Sheets (Fallback after error)"
-    else:
-        print("[INFO] Connecting to Google Sheets...")
-        gs_manager = GoogleSheetsManager()
-        df = gs_manager.get_sheet_data()
-        data_source = "Google Sheets"
+    df, data_source = load_google_sheets_report_data()
 
     # بررسی داده‌ها
     if df is None or df.empty:
@@ -1200,25 +1252,7 @@ def google_sheets_dashboard(request):
     # پردازش داده‌ها
     try:
         # ========== تغییر نام ستون‌ها به انگلیسی ==========
-        column_mapping = {
-            'Timestamp': 'timestamp',
-            'نام و نام خانوادگی': 'full_name',
-            ' (میلادی) تاریخ فعالیت': 'date',
-            'عنوان پروژه': 'project',
-            'WBS عنوان تسک ': 'wbs',
-            'شرح فعالیت انجام شده': 'description',
-            'نتیجه/خروجی فعالیت': 'result',
-            ' (ساعت) زمان صرف شده در این فعالیت': 'hours',
-            'مانع یا مشکل پیرامون انجام این تسک': 'obstacle',
-            'Email Address': 'email',
-            'Project': 'project',
-            'User': 'user',
-            'Hours': 'hours',
-            'Date': 'date',
-        }
-
-        df = df.rename(columns=column_mapping)
-        df.columns = [col.strip() for col in df.columns]
+        df = rename_google_sheets_report_columns(df)
 
         # ========== نرمال‌سازی متن ==========
         if 'full_name' in df.columns:

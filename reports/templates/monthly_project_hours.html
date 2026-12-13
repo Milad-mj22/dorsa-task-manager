@@ -1,0 +1,99 @@
+{% extends 'users/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+    <style>
+        @font-face {
+            font-family: Vazirmatn;
+            src: url("{% static 'fonts/Vazirmatn[wght].woff2' %}") format('woff2');
+            font-style: normal;
+            font-weight: 100 900;
+            font-display: swap;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'reports/monthly_project_hours.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="monthly-report" dir="rtl">
+    <header class="monthly-report__header">
+        <a href="{% url 'google_sheets_dashboard' %}" class="monthly-report__back">
+            <span aria-hidden="true">→</span>
+            داشبورد Google Sheets
+        </a>
+        <div class="monthly-report__heading">
+            <div>
+                <h1>گزارش ماهانهٔ افراد و پروژه‌ها</h1>
+                <p>ساعت ثبت‌شدهٔ هر نفر به تفکیک پروژه</p>
+            </div>
+            {% if months %}
+                <form method="get" class="monthly-report__filter">
+                    <div class="monthly-report__field">
+                        <label for="report-month">ماه شمسی</label>
+                        <select id="report-month" name="month">
+                            <option value="all"{% if selected_month == 'all' %} selected{% endif %}>همهٔ ماه‌ها</option>
+                            {% for month in months %}
+                                <option value="{{ month.key }}"{% if month.key == selected_month %} selected{% endif %}>
+                                    {{ month.label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit">نمایش گزارش</button>
+                </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if error %}
+        <p class="monthly-report__notice monthly-report__notice--error" role="alert">{{ error }}</p>
+    {% elif months %}
+        {% for month in visible_months %}
+            <section class="monthly-report__month" aria-labelledby="month-{{ month.key }}">
+                <h2 id="month-{{ month.key }}">
+                    <span class="monthly-report__calendar" aria-hidden="true"></span>
+                    {{ month.label }}
+                </h2>
+                <dl class="monthly-report__summary">
+                    <div>
+                        <dt>کل ساعت‌ها</dt>
+                        <dd><bdi>{{ month.total_hours|floatformat:"-2g" }}</bdi></dd>
+                    </div>
+                    <div>
+                        <dt>افراد</dt>
+                        <dd><bdi>{{ month.people|length }}</bdi></dd>
+                    </div>
+                    <div>
+                        <dt>پروژه‌ها</dt>
+                        <dd><bdi>{{ month.project_count }}</bdi></dd>
+                    </div>
+                </dl>
+                <div class="monthly-report__people">
+                    {% for person in month.people %}
+                        <article class="monthly-report__person">
+                            <header class="monthly-report__person-header">
+                                <span class="monthly-report__initial" aria-hidden="true">{{ person.name|first }}</span>
+                                <h3><bdi>{{ person.name }}</bdi></h3>
+                                <p class="monthly-report__total">
+                                    <span>مجموع</span>
+                                    <strong><bdi>{{ person.total_hours|floatformat:"-2g" }}</bdi> ساعت</strong>
+                                </p>
+                            </header>
+                            <dl class="monthly-report__projects">
+                                {% for project in person.projects %}
+                                    <div>
+                                        <dt><bdi>{{ project.project }}</bdi></dt>
+                                        <dd><bdi>{{ project.hours|floatformat:"-2g" }}</bdi> <span>ساعت</span></dd>
+                                    </div>
+                                {% endfor %}
+                            </dl>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    {% else %}
+        <p class="monthly-report__notice">فعالیتی با تاریخ و ساعت معتبر در شیت پیدا نشد.</p>
+    {% endif %}
+</main>
+{% endblock %}
